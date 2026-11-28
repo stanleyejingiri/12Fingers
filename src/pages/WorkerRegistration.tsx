@@ -1,5 +1,5 @@
 // src/pages/WorkerRegistration.tsx
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Loader2 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function WorkerRegistration() {
   const { user } = useAuth();
@@ -16,19 +23,77 @@ export default function WorkerRegistration() {
   const navigate = useNavigate();
   
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Location State
+  const [countries, setCountries] = useState<any[]>([]);
+  const [states, setStates] = useState<any[]>([]);
+  const [cities, setCities] = useState<any[]>([]);
+  
   const [formData, setFormData] = useState({
     category: "",
     years_of_experience: "",
     hourly_rate: "",
     description: "",
     contact_phone: "",
-    city: "",
+    country: "",
     state: "",
-    country: ""
+    city: ""
   });
+
+  // 1. Fetch countries on mount
+  useEffect(() => {
+    fetch("https://one2fingers-backend.onrender.com/api/locations/countries")
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) setCountries(data.countries || []);
+      })
+      .catch(err => console.error("Error loading countries:", err));
+  }, []);
+
+  // 2. When Country changes, fetch States (and clear Cities)
+  useEffect(() => {
+    if (!formData.country) {
+      setStates([]);
+      setCities([]);
+      return;
+    }
+    
+    fetch(`https://one2fingers-backend.onrender.com/api/locations/states/${formData.country}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) setStates(data.states || []);
+      })
+      .catch(err => console.error("Error loading states:", err));
+      
+    // Clear dependent dropdowns
+    setFormData(prev => ({ ...prev, state: "", city: "" }));
+    setCities([]);
+  }, [formData.country]);
+
+  // 3. When State changes, fetch Cities
+  useEffect(() => {
+    if (!formData.state) {
+      setCities([]);
+      return;
+    }
+    
+    fetch(`https://one2fingers-backend.onrender.com/api/locations/cities/${formData.state}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) setCities(data.cities || []);
+      })
+      .catch(err => console.error("Error loading cities:", err));
+      
+    // Clear dependent dropdown
+    setFormData(prev => ({ ...prev, city: "" }));
+  }, [formData.state]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleSelectChange = (name: string, value: string) => {
+    setFormData({ ...formData, [name]: value });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -42,6 +107,7 @@ export default function WorkerRegistration() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...formData,
+          user_id: user.id, // 🔴 FIXED: Added user_id for the auth middleware
           years_of_experience: parseInt(formData.years_of_experience) || 0,
           hourly_rate: parseFloat(formData.hourly_rate) || 0,
         }),
@@ -55,9 +121,8 @@ export default function WorkerRegistration() {
         description: "You are now a registered worker. Welcome aboard!",
       });
 
-      // Give them a moment to read the toast before redirecting
       setTimeout(() => {
-        window.location.href = "/worker-dashboard"; // Force reload to update user context if needed
+        window.location.href = "/worker-dashboard"; 
       }, 1500);
 
     } catch (error: any) {
@@ -147,19 +212,64 @@ export default function WorkerRegistration() {
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            {/* Location Dropdowns */}
+            <div className="space-y-4 border-t pt-4 mt-4">
+              <h3 className="font-medium text-sm text-muted-foreground">Location Details</h3>
+              
               <div className="space-y-2">
-                <Label htmlFor="city">City</Label>
-                <Input id="city" name="city" value={formData.city} onChange={handleChange} />
+                <Label>Country</Label>
+                <Select 
+                  value={formData.country} 
+                  onValueChange={(val) => handleSelectChange("country", val)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a country" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {countries.map((c) => (
+                      <SelectItem key={c.id} value={c.id.toString()}>{c.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="state">State</Label>
-                <Input id="state" name="state" value={formData.state} onChange={handleChange} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="country">Country</Label>
-                <Input id="country" name="country" value={formData.country} onChange={handleChange} />
-              </div>
+
+              {states.length > 0 && (
+                <div className="space-y-2">
+                  <Label>State / Province</Label>
+                  <Select 
+                    value={formData.state} 
+                    onValueChange={(val) => handleSelectChange("state", val)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a state" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {states.map((s) => (
+                        <SelectItem key={s.id} value={s.id.toString()}>{s.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {cities.length > 0 && (
+                <div className="space-y-2">
+                  <Label>City</Label>
+                  <Select 
+                    value={formData.city} 
+                    onValueChange={(val) => handleSelectChange("city", val)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a city" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {cities.map((ci) => (
+                        <SelectItem key={ci.id} value={ci.id.toString()}>{ci.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
 
             <Button type="submit" className="w-full mt-6" disabled={isSubmitting}>
