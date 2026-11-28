@@ -29,7 +29,7 @@ export default function WorkerDashboard() {
   const [showMessages, setShowMessages] = useState(false);
   const [showWithdrawDialog, setShowWithdrawDialog] = useState(false);
   
-  // 🔴 State for specific client messaging (from pending offers)
+  // State for specific client messaging (from pending offers)
   const [selectedClientForMessaging, setSelectedClientForMessaging] = useState<{
     id: string;
     name: string;
@@ -41,19 +41,14 @@ export default function WorkerDashboard() {
   const [completedJobs, setCompletedJobs] = useState(0);
   const [loadingStats, setLoadingStats] = useState(true);
   
-  // 🔴 Handler for the Message button on a pending offer
+  // Handler for the Message button on a pending offer
   const handleOpenChatWithClient = (clientId: string, clientName: string) => {
-    console.log('🔴 Opening chat with client:', clientId, clientName);
     setSelectedClientForMessaging({ id: clientId, name: clientName });
     setShowMessages(true);
   };
   
   //inbox
   const [showInbox, setShowInbox] = useState(false);
-
-  console.log("👤 [DEBUG] Current user:", user);
-  console.log("👷 [DEBUG] Worker profile:", worker);
-  console.log("⏳ [DEBUG] Loading state:", isLoading);
 
   useEffect(() => {
     const fetchPaymentStats = async () => {
@@ -138,14 +133,14 @@ export default function WorkerDashboard() {
         </div>
         <div className="flex gap-3">
           <Button
-			  variant="outline"
-			  onClick={() => setShowInbox(true)}
-			  className="flex items-center gap-2"
-			>
-			  <MessageSquare className="h-4 w-4" />
-			  Messages
-		</Button>
-		  
+            variant="outline"
+            onClick={() => setShowInbox(true)}
+            className="flex items-center gap-2"
+          >
+            <MessageSquare className="h-4 w-4" />
+            Messages
+          </Button>
+          
           <Button
             onClick={() => setShowEditProfile(true)}
             className="flex items-center gap-2"
@@ -153,38 +148,38 @@ export default function WorkerDashboard() {
             <Settings className="h-4 w-4" />
             Edit Profile
           </Button>
-		  
-		  {!worker.is_verified && (
-			  <Button asChild variant="default" className="bg-green-600 hover:bg-green-700">
-				<Link to="/worker-verification">Get Verified</Link>
-			  </Button>
-			)}
-		</div>
+          
+          {!worker.is_verified && (
+            <Button asChild variant="default" className="bg-green-600 hover:bg-green-700">
+              <Link to="/worker-verification">Get Verified</Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       <Tabs defaultValue="offers" className="space-y-4">
         <TabsList>
-			<TabsTrigger value="offers" className="flex items-center gap-2">
-				<Clock className="h-4 w-4" />
-				Pending Offers
-			</TabsTrigger>
-			<TabsTrigger value="accepted" className="flex items-center gap-2">
-				<CheckCircle className="h-4 w-4" />
-				Accepted Offers
-			</TabsTrigger>
-			<TabsTrigger value="active" className="flex items-center gap-2">
-				<AlertCircle className="h-4 w-4" />
-				Active Jobs
-			</TabsTrigger>
-			<TabsTrigger value="payments" className="flex items-center gap-2">
-				<CreditCard className="h-4 w-4" />
-				Payments
-			</TabsTrigger>
-			<TabsTrigger value="reviews">Reviews</TabsTrigger>
-			<TabsTrigger value="packages" className="flex items-center gap-2">
-				<Package className="h-4 w-4" />
-				Service Packages
-			</TabsTrigger>
+          <TabsTrigger value="offers" className="flex items-center gap-2">
+            <Clock className="h-4 w-4" />
+            Pending Offers
+          </TabsTrigger>
+          <TabsTrigger value="accepted" className="flex items-center gap-2">
+            <CheckCircle className="h-4 w-4" />
+            Accepted Offers
+          </TabsTrigger>
+          <TabsTrigger value="active" className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4" />
+            Active Jobs
+          </TabsTrigger>
+          <TabsTrigger value="payments" className="flex items-center gap-2">
+            <CreditCard className="h-4 w-4" />
+            Payments
+          </TabsTrigger>
+          <TabsTrigger value="reviews">Reviews</TabsTrigger>
+          <TabsTrigger value="packages" className="flex items-center gap-2">
+            <Package className="h-4 w-4" />
+            Service Packages
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="offers">
@@ -215,10 +210,10 @@ export default function WorkerDashboard() {
             </CardHeader>
             <CardContent>
               <WorkerBookings
-				statusFilter="offer_accepted"
-				workerId={worker.id}
-				onMessageClick={handleOpenChatWithClient}
-			  />
+                statusFilter="offer_accepted"
+                workerId={worker.id}
+                onMessageClick={handleOpenChatWithClient}
+              />
             </CardContent>
           </Card>
         </TabsContent>
@@ -233,10 +228,10 @@ export default function WorkerDashboard() {
             </CardHeader>
             <CardContent>
               <WorkerBookings
-				statusFilter="active"
-				workerId={worker.id}
-				onMessageClick={handleOpenChatWithClient}
-			  />
+                statusFilter="active"
+                workerId={worker.id}
+                onMessageClick={handleOpenChatWithClient}
+              />
             </CardContent>
           </Card>
         </TabsContent>
@@ -328,36 +323,32 @@ export default function WorkerDashboard() {
             </CardContent>
           </Card>
         </TabsContent>
-		
-		<TabsContent value="packages">
-			<Card>
-				<CardHeader>
-				  <CardTitle>Service Packages</CardTitle>
-				  <CardDescription>
-						Create fixed-price service packages to help clients book quickly.
-				  </CardDescription>
-				</CardHeader>
-				<CardContent>
-				  <ServicePackagesManager workerId={worker.id} />
-				</CardContent>
-			</Card>
-		</TabsContent>
-	</Tabs>
+        
+        <TabsContent value="packages">
+          <Card>
+            <CardHeader>
+              <CardTitle>Service Packages</CardTitle>
+              <CardDescription>
+                Create fixed-price service packages to help clients book quickly.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ServicePackagesManager workerId={worker.id} />
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
-	  console.log('🔍 Worker object before edit:', worker);
-	  
       <EditProfileModal
-		  isOpen={showEditProfile}
-		  onClose={() => setShowEditProfile(false)}
-		  worker={worker}
-		  onUpdate={(updatedData) => {
-			// Update the local worker state (optional, for immediate UI update)
-			console.log('Worker updated:', updatedData);
-			// You could also refresh the worker data here
-		  }}
-		/>
+        isOpen={showEditProfile}
+        onClose={() => setShowEditProfile(false)}
+        worker={worker}
+        onUpdate={(updatedData) => {
+          console.log('Worker updated:', updatedData);
+        }}
+      />
 
-      {/* 🔴 General Messages Dialog – shows all conversations */}
+      {/* General Messages Dialog */}
       <MessagingDialog
         isOpen={showMessages}
         onClose={() => {
@@ -368,26 +359,15 @@ export default function WorkerDashboard() {
         workerUserId={selectedClientForMessaging?.id || worker.userId || ''}
         workerName={selectedClientForMessaging?.name || worker.name}
       />
-	  
-	  console.log('🔍 Passing to InboxDialog - workerUserId:', worker.userId || 'user_sint_maarten_1');
-	  
-	  // Add the InboxDialog at the bottom of the component
-		<InboxDialog
-		  isOpen={showInbox}
-		  onClose={() => setShowInbox(false)}
-		  workerId={worker.id}
-		  workerUserId={worker.userId || ''}
-		  workerName={worker.name}
-		/>
-		
-		<InboxDialog
-		  isOpen={showInbox}
-		  onClose={() => setShowInbox(false)}
-		  workerId={worker.id}
-		  workerUserId={worker.userId || 'user_sint_maarten_1'}
-		  workerName={worker.name}
-		/>
-	  
+      
+      {/* Inbox Dialog */}
+      <InboxDialog
+        isOpen={showInbox}
+        onClose={() => setShowInbox(false)}
+        workerId={worker.id}
+        workerUserId={worker.userId || 'user_sint_maarten_1'}
+        workerName={worker.name}
+      />
     </div>
   );
 }
