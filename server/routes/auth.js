@@ -384,8 +384,38 @@ router.post('/forgot-password', async (req, res) => {
       [resetToken, expiresAt, user.id]
     );
 
-    // 5. Send email
+
+	    // 5. Send email
     const resetLink = `${process.env.FRONTEND_URL || 'https://one2fingers-frontend.onrender.com'}/update-password?token=${resetToken}`;
+    
+    console.log(`🔐 Password reset link for ${email}: ${resetLink}`);
+
+    try {
+      const sendEmail = (await import('../config/email.js')).default;
+      await sendEmail({
+        to: email,
+        subject: 'Reset your 12Fingers Password',
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
+            <h2 style="color: #333;">Password Reset Request</h2>
+            <p>Hello <strong>${user.name}</strong>,</p>
+            <p>We received a request to reset the password for your 12Fingers account.</p>
+            <p>Click the button below to set a new password. This link is valid for 1 hour.</p>
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${resetLink}" style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Reset Password</a>
+            </div>
+            <p style="color: #666; font-size: 12px;">If the button doesn't work, copy and paste this link into your browser:</p>
+            <p style="color: #666; font-size: 12px; word-break: break-all;">${resetLink}</p>
+            <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
+            <p style="color: #999; font-size: 12px;">If you didn't request this, you can safely ignore this email.</p>
+          </div>
+        `
+      });
+    } catch (emailError) {
+      console.error('Failed to send reset email:', emailError.message);
+    }
+    // 5. Send email
+   /* const resetLink = `${process.env.FRONTEND_URL || 'https://one2fingers-frontend.onrender.com'}/update-password?token=${resetToken}`;
     
     console.log(`🔐 Password reset link for ${email}: ${resetLink}`);
 
@@ -399,7 +429,7 @@ router.post('/forgot-password', async (req, res) => {
       });
     } catch (emailError) {
       console.error('Failed to send reset email (is sendEmail configured?):', emailError.message);
-    }
+    }*/
 
     res.json({ 
       success: true, 
