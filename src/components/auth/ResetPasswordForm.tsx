@@ -1,3 +1,4 @@
+// src/components/auth/ResetPasswordForm.tsx
 import { useState } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -21,11 +22,14 @@ export function ResetPasswordForm() {
     setIsLoading(true);
 
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/update-password`,
+      const response = await fetch("https://one2fingers-backend.onrender.com/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
       });
 
-      if (error) throw error;
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Failed to send reset link");
 
       setIsSent(true);
       toast({
@@ -49,7 +53,8 @@ export function ResetPasswordForm() {
         <CardHeader>
           <CardTitle>Check your email</CardTitle>
           <CardDescription>
-            We've sent you a password reset link. Click the link in the email to reset your password.
+            We've sent you a password reset link (if that email exists in our system). 
+            Click the link in the email to reset your password.
           </CardDescription>
         </CardHeader>
       </Card>
