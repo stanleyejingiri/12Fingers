@@ -347,4 +347,116 @@ router.put('/clients/:id', async (req, res) => {
   }
 });
 
+// ==========================================
+// PASSWORD RESET FLOW
+// ==========================================
+
+// Request a password reset
+router.post('/forgot-password', async (req, res) => {
+  const { email } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ success: false, error: 'Email is required' });
+  }
+
+  try {
+    // 1. Check if user exists
+    const [clients] = await pool.query('SELECT id, name FROM clients WHERE email = ?', [email]);
+    
+    // Security best practice: Don't reveal if the email exists or not. 
+    // Just return success either way so attackers can't scrape emails.
+    if (clients.length === 0) {
+      console.log(`⚠️ Password reset requested for non-existent email: ${email}`);
+      return res.json({ success: true, message: 'If that email exists, a reset link has been sent.' });
+    }
+
+    const user = clients[0];
+
+    // 2. Generate a secure random token (UUID)
+    const resetToken = uuidv4();
+    
+    // 3. Set expiration (1 hour from now)
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); 
+
+    // 4. Save token to DB
+    await pool.query(
+      'UPDATE clients SET reset_token = ?, reset_token_expires = ? WHERE id = ?',
+      [resetToken, expiresAt, user.id]
+    );
+
+    // 5. Send email
+    const resetLink = `${process.env.FRONTEND_URL || 'https://one2fingers-frontend.onrender.com'}/update-password?token=${resetToken}`;
+    
+    console.log(`🔐 Password reset link for ${email}: ${resetLink}`);
+
+    // (Assuming you have a sendEmail function set up, we'll try to send it)
+    try {
+      const sendEmail = (await import('../config/email.js')).default;
+      await sendEmail({
+        to: email,
+        subject: 'Reset your 12Fingers Password',
+        text: `Hello ${user.name},\n\nYou requested a password reset. Click the link below to set a new password:\n\n${resetLink}\n\nThis link expires in 1 hour.\n\nIf you didn't request this, you can safely ignore this email.`
+      });
+    } catch (emailError) {
+      console.error('Failed to send reset email (is sendEmail configured?):', emailError.message);
+    }
+
+    res.json({ 
+      success: true, 
+      message: 'If that email exists, a reset link has been sent.' 
+    });
+
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({ success: false, error: 'Failed to process request' });
+  }
+});
+
+// Reset the password using the token
+router.post('/reset-password', async (req, res) => {
+  const { token, newPassword } = req.body;
+
+  if (!token || !newPassword) {
+    return res.status(400).json({ success: false, error: 'Token and new password are required' });
+  }
+
+  try {
+    // 1. Find user by valid, unexpired token
+    const [clients] = await pool.query(
+      `SELECT id, name, email FROM clients 
+       WHERE reset_token = ? AND reset_token_expires > NOW()`,
+      [token]
+    );
+
+    if (clients.length === 0) {
+      return res.status(400).json({ success: false, error: 'Invalid or expired reset token' });
+    }
+
+    const user = clients[0];
+
+    // 2. Hash the new password
+    const bcrypt = (await import('bcrypt')).default;
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    // 3. Update password and clear the token
+    await pool.query(
+      `UPDATE clients 
+       SET password = ?, reset_token = NULL, reset_token_expires = NULL 
+       WHERE id = ?`,
+      [hashedPassword, user.id]
+    );
+
+    console.log(`✅ Password successfully reset for ${user.email}`);
+
+    res.json({ 
+      success: true, 
+      message: 'Password has been reset successfully. You can now log in.' 
+    });
+
+  } catch (error) {
+    console.error('Reset password error:', error);
+    res.status(500).json({ success: false, error: 'Failed to reset password' });
+  }
+});
+
 export default router;
