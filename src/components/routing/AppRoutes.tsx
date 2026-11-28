@@ -12,7 +12,7 @@ import { useAuth } from "@/hooks/useAuth";
 import DashboardRouter from "@/pages/DashboardRouter"; 
 import AdminDashboard from "@/pages/AdminDashboard";
 import WorkerVerification from "@/pages/WorkerVerification";
-import UpdatePassword from "@/pages/UpdatePassword"; // ✅ We only need this one
+import UpdatePassword from "@/pages/UpdatePassword"; 
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -33,10 +33,9 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<Index />} />
       
-      {/* Password Reset Route */}
+      {/* Password Reset Route — MUST BE PUBLIC (no ProtectedRoute) */}
       <Route path="/update-password" element={<UpdatePassword />} />
 
-      {/* Dashboard Routes */}
       <Route 
         path="/dashboard" 
         element={
@@ -64,13 +63,11 @@ export function AppRoutes() {
         } 
       />
       
-      {/* Public Routes */}
       <Route path="/worker/:id" element={<WorkerProfile />} />
       <Route path="/worker-registration" element={<WorkerRegistration />} />
       <Route path="/booking-success" element={<BookingSuccess />} />
       <Route path="/payment-success" element={<PaymentSuccess />} />
       
-      {/* Admin Routes */}
       <Route 
         path="/admin" 
         element={
@@ -89,7 +86,6 @@ export function AppRoutes() {
         } 
       />
       
-      {/* 404 Fallback */}
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
