@@ -141,33 +141,30 @@ export default function AdminDashboard() {
   const [rejectReason, setRejectReason] = useState("");
   const [verifiedWorkersCount, setVerifiedWorkersCount] = useState(0);
   
-   // Use the auth context instead of an extra API call
+  // Use the auth context instead of an extra API call
   const isAdmin = user?.is_admin === true;
-  // ✅ FIX: DB-backed admin check (replaces hardcoded UUID)
-  /*const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (!user) { setIsAdmin(false); return; }
-    fetch(`https://one2fingers-backend.onrender.com/api/admin/check/${user.id}`)
-      .then(r => r.json())
-      .then(d => setIsAdmin(!!d.is_admin))
-      .catch(() => setIsAdmin(false));
-  }, [user]);*/
-
+  
   const formatAmount = (amount: number | string): string => {
     const num = typeof amount === 'string' ? parseFloat(amount) : amount;
     return isNaN(num) ? '0.00' : num.toFixed(2);
   };
 
   // Retry fetch function with exponential backoff
-  const fetchWithRetry = async (url: string, retries = 3): Promise<any> => {
+  	const fetchWithRetry = async (url: string, retries = 3): Promise<any> => {
     for (let i = 0; i < retries; i++) {
       try {
-        const response = await fetch(url);
+        // 🔴 ADDED: Send the user's ID in the header so the backend knows who is asking
+        const response = await fetch(url, {
+          headers: {
+            'x-admin-id': user?.id || ''
+          }
+        });
         
         if (!response.ok) {
           throw new Error(`HTTP error ${response.status}`);
         }
-        
+        // ...	
+    
         return await response.json();
       } catch (error) {
         console.log(`Attempt ${i + 1} failed for ${url}, ${retries - i - 1} retries left`);
@@ -277,7 +274,7 @@ export default function AdminDashboard() {
     }
   };
   
-  const fetchVerificationRequests = async () => {
+  /*const fetchVerificationRequests = async () => {
     try {
       setLoadingVerification(true);
       const response = await fetch('https://one2fingers-backend.onrender.com/api/verification/pending');
@@ -290,11 +287,47 @@ export default function AdminDashboard() {
     } finally {
       setLoadingVerification(false);
     }
+  };*/
+    const fetchVerificationRequests = async () => {
+    try {
+      setLoadingVerification(true);
+      // 🔴 ADDED HEADER HERE
+      const response = await fetch('https://one2fingers-backend.onrender.com/api/verification/pending', {
+        headers: {
+          'x-admin-id': user?.id || ''
+        }
+      });
+      const data = await response.json();
+      if (data.success) {
+        setPendingVerificationRequests(data.requests || []);
+      }
+    } catch (error) {
+      console.error('Error fetching verification requests:', error);
+    } finally {
+      setLoadingVerification(false);
+    }
   };
   
-  const fetchVerifiedWorkersCount = async () => {
+  /*const fetchVerifiedWorkersCount = async () => {
     try {
       const response = await fetch('https://one2fingers-backend.onrender.com/api/admin/workers');
+      const data = await response.json();
+      if (data.success) {
+        const verifiedCount = data.workers.filter((w: any) => w.is_verified === 1).length;
+        setVerifiedWorkersCount(verifiedCount);
+      }
+    } catch (error) {
+      console.error('Error fetching verified workers count:', error);
+    }
+  };*/
+    const fetchVerifiedWorkersCount = async () => {
+    try {
+      // 🔴 ADDED HEADER HERE
+      const response = await fetch('https://one2fingers-backend.onrender.com/api/admin/workers', {
+        headers: {
+          'x-admin-id': user?.id || ''
+        }
+      });
       const data = await response.json();
       if (data.success) {
         const verifiedCount = data.workers.filter((w: any) => w.is_verified === 1).length;
@@ -552,24 +585,12 @@ export default function AdminDashboard() {
     return variants[status] || 'bg-gray-100 text-gray-800';
   };
 
-  if (!user) {
+    if (!user) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="h-8 w-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
           <p>Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // ✅ FIX: Show "Verifying" spinner while admin check is in progress
-  if (isAdmin === null) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="h-8 w-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
-          <p>Verifying admin access...</p>
         </div>
       </div>
     );
