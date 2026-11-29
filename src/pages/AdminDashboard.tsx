@@ -141,16 +141,17 @@ export default function AdminDashboard() {
   const [rejectReason, setRejectReason] = useState("");
   const [verifiedWorkersCount, setVerifiedWorkersCount] = useState(0);
   
+   // Use the auth context instead of an extra API call
+  const isAdmin = user?.is_admin === true;
   // ✅ FIX: DB-backed admin check (replaces hardcoded UUID)
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
-
+  /*const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   useEffect(() => {
     if (!user) { setIsAdmin(false); return; }
     fetch(`https://one2fingers-backend.onrender.com/api/admin/check/${user.id}`)
       .then(r => r.json())
       .then(d => setIsAdmin(!!d.is_admin))
       .catch(() => setIsAdmin(false));
-  }, [user]);
+  }, [user]);*/
 
   const formatAmount = (amount: number | string): string => {
     const num = typeof amount === 'string' ? parseFloat(amount) : amount;
@@ -194,8 +195,7 @@ export default function AdminDashboard() {
   // ✅ FIX: Wait for isAdmin to resolve before redirecting
   useEffect(() => {
     if (!user) return;
-    if (isAdmin === null) return;   // ← Wait for the check to complete
-    
+        
     if (!isAdmin) {
       navigate('/dashboard');
       return;

@@ -5,9 +5,10 @@ export type User = {
   id: string;
   name: string;
   email: string;
-  phone?: string;        // ← add this (optional for existing users)
+  phone?: string;       
   category: string;
   is_verified: boolean;
+  is_admin?: boolean; // 👈 ADD THIS
 };
 
 type AuthContextType = {

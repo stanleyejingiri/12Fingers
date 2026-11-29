@@ -95,7 +95,7 @@ router.post('/login', async (req, res) => {
     }
 
     const [clients] = await pool.query(
-	  'SELECT id, name, email, phone, password, created_at FROM clients WHERE email = ?',
+	  'SELECT id, name, email, phone, password, created_at, is_admin FROM clients WHERE email = ?',
 	  [email]
 	);
 
@@ -150,7 +150,8 @@ router.post('/login', async (req, res) => {
             phone: client.phone || null,   // 🔴 ADDED phone field
             category: 'client',
             is_verified: true,
-            userType: 'client'
+            userType: 'client',
+			is_admin: client.is_admin === 1 // 👈 ADD THIS
           }
         });
       } else {

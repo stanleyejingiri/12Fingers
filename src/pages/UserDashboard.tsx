@@ -14,6 +14,7 @@ import { RecentTransactions } from "@/components/dashboard/RecentTransactions";
 import { useToast } from "@/hooks/use-toast";
 import { MessageSquare } from "lucide-react";
 import { ClientProfileModal } from "@/components/client-profile/ClientProfileModal";
+import { Shield } from "lucide-react";
 
 export default function UserDashboard() {
   const { user } = useAuth();
@@ -363,6 +364,17 @@ export default function UserDashboard() {
 					<MessageSquare className="h-4 w-4" />
 					Messages
 				</Button>
+				
+				{/* 🔴 PROPER ADMIN CHECK */}
+				{user?.is_admin && (
+                    <Button asChild variant="default" className="bg-purple-600 hover:bg-purple-700 text-white gap-2">
+                        <Link to="/admin">
+                            <Shield className="h-4 w-4" />
+                                Admin Dashboard
+                                    </Link>
+                    </Button>
+                )}
+				
 				<Button asChild variant="outline">
 					<Link to="/worker-registration">Share Your Skills, Become a Worker</Link>
 				</Button>
