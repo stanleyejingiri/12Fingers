@@ -66,7 +66,9 @@ app.use(cors({
     'Content-Type', 
     'Authorization', 
     'user-data',
-    'x-client-info'
+    'x-client-info',
+	'x-admin-id',   // 👈 ADD THIS
+    'x-user-id'     // 👈 ADD THIS
   ]
 }));
 
