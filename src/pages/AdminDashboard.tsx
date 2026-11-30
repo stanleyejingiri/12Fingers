@@ -140,6 +140,7 @@ export default function AdminDashboard() {
   const [showRejectDialog, setShowRejectDialog] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [verifiedWorkersCount, setVerifiedWorkersCount] = useState(0);
+   const [showApproveDialog, setShowApproveDialog] = useState(false);
   
   // Use the auth context instead of an extra API call
   const isAdmin = user?.is_admin === true;
@@ -274,21 +275,7 @@ export default function AdminDashboard() {
     }
   };
   
-  /*const fetchVerificationRequests = async () => {
-    try {
-      setLoadingVerification(true);
-      const response = await fetch('https://one2fingers-backend.onrender.com/api/verification/pending');
-      const data = await response.json();
-      if (data.success) {
-        setPendingVerificationRequests(data.requests || []);
-      }
-    } catch (error) {
-      console.error('Error fetching verification requests:', error);
-    } finally {
-      setLoadingVerification(false);
-    }
-  };*/
-    const fetchVerificationRequests = async () => {
+  const fetchVerificationRequests = async () => {
     try {
       setLoadingVerification(true);
       // 🔴 ADDED HEADER HERE
@@ -308,19 +295,7 @@ export default function AdminDashboard() {
     }
   };
   
-  /*const fetchVerifiedWorkersCount = async () => {
-    try {
-      const response = await fetch('https://one2fingers-backend.onrender.com/api/admin/workers');
-      const data = await response.json();
-      if (data.success) {
-        const verifiedCount = data.workers.filter((w: any) => w.is_verified === 1).length;
-        setVerifiedWorkersCount(verifiedCount);
-      }
-    } catch (error) {
-      console.error('Error fetching verified workers count:', error);
-    }
-  };*/
-    const fetchVerifiedWorkersCount = async () => {
+  const fetchVerifiedWorkersCount = async () => {
     try {
       // 🔴 ADDED HEADER HERE
       const response = await fetch('https://one2fingers-backend.onrender.com/api/admin/workers', {
@@ -527,7 +502,9 @@ export default function AdminDashboard() {
     try {
       const response = await fetch(`https://one2fingers-backend.onrender.com/api/verification/approve/${requestId}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 
+		 'x-admin-id': user?.id || '' // 👈 ADD THIS
+		}, 
         body: JSON.stringify({ admin_id: user?.id, notes: adminNotes }),
       });
       const data = await response.json();
@@ -553,7 +530,9 @@ export default function AdminDashboard() {
     try {
       const response = await fetch(`https://one2fingers-backend.onrender.com/api/verification/reject/${requestId}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 
+		'x-admin-id': user?.id || '' // 👈 ADD THIS
+		},
         body: JSON.stringify({ admin_id: user?.id, reason: rejectReason }),
       });
       const data = await response.json();
@@ -1139,27 +1118,27 @@ export default function AdminDashboard() {
                         </div>
                         
                         <div className="flex gap-2">
-                          <Button
+							                          <Button
                             size="sm"
                             onClick={() => {
                               setSelectedRequest(req);
                               setAdminNotes("");
-                              handleApproveVerification(req.id);
+                              setShowApproveDialog(true); // 🔴 OPEN DIALOG
                             }}
                             className="bg-green-600 hover:bg-green-700"
                           >
                             Approve
                           </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            onClick={() => {
-                              setSelectedRequest(req);
-                              setShowRejectDialog(true);
-                            }}
-                          >
-                            Reject
-                          </Button>
+								  <Button
+									size="sm"
+									variant="destructive"
+									onClick={() => {
+									  setSelectedRequest(req);
+									  setShowRejectDialog(true);
+									}}
+								  >
+									Reject
+							  </Button>
                         </div>
                       </div>
                     </Card>
@@ -1171,7 +1150,8 @@ export default function AdminDashboard() {
         </TabsContent>
       </Tabs>
 
-      {/* Suspend User Dialog */}
+
+	 {/* Suspend User Dialog */}
       <Dialog open={showSuspendDialog} onOpenChange={setShowSuspendDialog}>
         <DialogContent>
           <DialogHeader>
@@ -1275,6 +1255,45 @@ export default function AdminDashboard() {
                 className="bg-red-600 hover:bg-red-700"
               >
                 Confirm Rejection
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+	  
+	        {/* 🔴 NEW: Approve Verification Dialog */}
+      <Dialog open={showApproveDialog} onOpenChange={setShowApproveDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Approve Verification</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to approve the verification for {selectedRequest?.worker_name}?
+              You can leave optional notes below.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="approve-notes">Admin Notes (Optional)</Label>
+              <textarea
+                id="approve-notes"
+                className="w-full min-h-[100px] p-3 border rounded-md"
+                placeholder="Enter any notes for this approval..."
+                value={adminNotes}
+                onChange={(e) => setAdminNotes(e.target.value)}
+              />
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={() => setShowApproveDialog(false)}>Cancel</Button>
+              <Button 
+                onClick={() => {
+                  if (selectedRequest) {
+                    handleApproveVerification(selectedRequest.id);
+                    setShowApproveDialog(false);
+                  }
+                }}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                Confirm Approval
               </Button>
             </div>
           </div>
