@@ -1,104 +1,4 @@
 //src/components/messaging/MessagingDialog.tsx
-/*import React, { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { useAuth } from "@/hooks/useAuth";
-import { MessageSquare } from "lucide-react";
-import { MessageList } from "./MessageList";
-import { MessageInput } from "./MessageInput";
-import { useMessages } from "@/hooks/useMessages";
-
-interface MessagingDialogProps {
-  isOpen: boolean;
-  onClose: () => void;
-  workerId: string;
-  workerUserId: string;
-  workerName: string;
-}
-
-export function MessagingDialog({
-  isOpen,
-  onClose,
-  workerId,
-  workerUserId,
-  workerName,
-}: MessagingDialogProps) {
-  console.log('🔴 MessagingDialog rendering - isOpen:', isOpen);
-  console.log('🔴 MessagingDialog props:', { workerId, workerUserId, workerName });
-
-  const [newMessage, setNewMessage] = useState("");
-  const { user } = useAuth();
-  
-  const { messages, isLoading, sendMessage, refreshMessages } = useMessages({
-    userId: user?.id || "",
-    workerId,
-    workerUserId,
-    workerName,
-  });
-
-  const handleSendMessage = async (e: React.FormEvent) => {
-  e.preventDefault();
-  console.log('🔴 Send button clicked');
-  console.log('🔴 User:', user?.id);
-  console.log('🔴 New message:', newMessage);
-  
-  if (!user || !newMessage.trim()) {
-    console.log('❌ Cannot send - missing user or message');
-	// In MessagingDialog.tsx - add this right before the return statement
-	console.log('🔴 MessagingDialog - messages:', messages);
-	console.log('🔴 MessagingDialog - messages type:', typeof messages);
-	console.log('🔴 MessagingDialog - messages length:', messages?.length);
-	if (messages && messages.length > 0) {
-	  console.log('🔴 First message structure:', messages[0]);
-	}
-    return;
-  }
-
-	console.log('🟢 Attempting to send message...');
-	console.log('🟢 Worker User ID:', workerUserId);
-	console.log('🟢 Worker ID:', workerId);
-	
-	
-
-  try {
-    await sendMessage(newMessage);
-    console.log('✅ Message sent successfully');
-    setNewMessage("");
-  } catch (error) {
-    console.error('❌ Failed to send message:', error);
-  }
-};
-  
-  if (!user) return null;
-
-  return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <MessageSquare className="w-5 h-5" />
-            Chat with {workerName}
-          </DialogTitle>
-        </DialogHeader>
-
-        <MessageList messages={messages} currentUserId={user?.id} />
-        
-        <MessageInput
-          value={newMessage}
-          onChange={setNewMessage}
-          onSubmit={handleSendMessage}
-          isLoading={isLoading}
-        />
-      </DialogContent>
-    </Dialog>
-  );
-}*/
-
-//src/components/messaging/MessagingDialog.tsx
 import React, { useState, useEffect } from "react";
 import {
   Dialog,
@@ -143,32 +43,57 @@ export function MessagingDialog({
   // Fetch user's bookings to get people they can message
   const [availableRecipients, setAvailableRecipients] = useState<any[]>([]);
   
-  useEffect(() => {
+    useEffect(() => {
     const fetchRecipients = async () => {
       if (!user?.id) return;
       
       try {
-        const response = await fetch(`https://one2fingers-backend.onrender.com/api/bookings/user/${user.id}`);
-        if (response.ok) {
-          const data = await response.json();
+        // 🔴 Fetch client bookings AND worker bookings (in case they are a worker)
+        const [clientRes, workerRes] = await Promise.all([
+          fetch(`https://one2fingers-backend.onrender.com/api/bookings/user/${user.id}`),
+          fetch(`https://one2fingers-backend.onrender.com/api/bookings/worker/${user.id}`)
+        ]);
+        
+        let allRecipients: any[] = [];
+
+        if (clientRes.ok) {
+          const data = await clientRes.json();
           if (data.success) {
-            // Extract unique workers from bookings
-            const workers = data.bookings.reduce((acc: any[], booking: any) => {
+            data.bookings.forEach((booking: any) => {
               if (booking.worker_id && booking.worker_name) {
-                const exists = acc.find(w => w.id === booking.worker_id);
-                if (!exists) {
-                  acc.push({
+                if (!allRecipients.find(w => w.id === booking.worker_id)) {
+                  allRecipients.push({
                     id: booking.worker_id,
+                    userId: '', // We will fetch this when they click it
                     name: booking.worker_name,
                     type: 'worker'
                   });
                 }
               }
-              return acc;
-            }, []);
-            setAvailableRecipients(workers);
+            });
           }
         }
+
+        // If they are a worker, they also have clients they can message
+        if (workerRes.ok) {
+          const data = await workerRes.json();
+          if (data.success) {
+            data.bookings.forEach((booking: any) => {
+              if (booking.client_id && booking.client_name) {
+                 if (!allRecipients.find(c => c.id === booking.client_id)) {
+                  allRecipients.push({
+                    id: booking.client_id,
+                    userId: booking.client_id, // For clients, id is the userId
+                    name: booking.client_name,
+                    type: 'client'
+                  });
+                 }
+              }
+            });
+          }
+        }
+
+        setAvailableRecipients(allRecipients);
       } catch (error) {
         console.error('Error fetching recipients:', error);
       }
@@ -178,18 +103,42 @@ export function MessagingDialog({
       fetchRecipients();
     }
   }, [isOpen, user?.id]);
+    
 
   // Set initial recipient if provided
-  useEffect(() => {
-    if (workerId && workerName) {
-      setSelectedRecipient({
-        id: workerId,
-        userId: workerUserId || '',
-        name: workerName
-      });
-    }
-  }, [workerId, workerUserId, workerName]);
+   useEffect(() => {
+    const fetchWorkerUserId = async () => {
+      if (workerId && workerName) {
+        let finalUserId = workerUserId;
+        
+        // If we don't have the userId (e.g., from the homepage card), fetch it
+        if (!finalUserId) {
+          try {
+            const res = await fetch(`https://one2fingers-backend.onrender.com/api/workers/${workerId}`);
+            if (res.ok) {
+              const data = await res.json();
+              if (data.success && data.worker) {
+                finalUserId = data.worker.user_id;
+              }
+            }
+          } catch (err) {
+            console.error("Failed to fetch worker user ID:", err);
+          }
+        }
 
+        setSelectedRecipient({
+          id: workerId,
+          userId: finalUserId || '',
+          name: workerName
+        });
+      }
+    };
+
+    if (isOpen) {
+      fetchWorkerUserId();
+    }
+  }, [isOpen, workerId, workerUserId, workerName]);
+  
   const { messages, isLoading, sendMessage, refreshMessages } = useMessages({
     userId: user?.id || "",
     workerId: selectedRecipient?.id || "",
