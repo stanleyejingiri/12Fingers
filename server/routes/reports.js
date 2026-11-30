@@ -1,6 +1,7 @@
 // server/routes/reports.js
 import express from 'express';
 import { pool } from '../database.js';
+import { v4 as uuidv4 } from 'uuid';
 
 const router = express.Router();
 
@@ -8,7 +9,7 @@ const router = express.Router();
 router.post('/', async (req, res) => {
   console.log('=== 📥 SUBMIT REPORT REQUEST ===');
   console.log('Body:', req.body);
-  
+
   try {
     const { reported_worker_id, reported_review_id, reporter_id, reason } = req.body;
 
@@ -19,17 +20,19 @@ router.post('/', async (req, res) => {
       });
     }
 
-    const [result] = await pool.query(`
-      INSERT INTO reports 
-        (reported_worker_id, reported_review_id, reporter_id, reason, status)
-      VALUES (?, ?, ?, ?, 'pending')
-    `, [reported_worker_id, reported_review_id, reporter_id, reason]);
+    const reportId = uuidv4(); // 🔴 GENERATE UUID
 
-    console.log('✅ Report submitted with ID:', result.insertId);
+    const [result] = await pool.query(`
+      INSERT INTO reports
+        (id, reported_worker_id, reported_review_id, reporter_id, reason, status)
+      VALUES (?, ?, ?, ?, ?, 'pending')
+    `, [reportId, reported_worker_id, reported_review_id, reporter_id, reason]);
+
+    console.log('✅ Report submitted with ID:', reportId);
 
     res.json({
       success: true,
-      report_id: result.insertId,
+      report_id: reportId,
       message: 'Report submitted successfully'
     });
 
@@ -43,3 +46,5 @@ router.post('/', async (req, res) => {
 });
 
 export default router;
+
+

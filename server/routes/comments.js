@@ -1,18 +1,19 @@
 // server/routes/comments.js
 import express from 'express';
 import { pool } from '../database.js';
+import { v4 as uuidv4 } from 'uuid';
 
 const router = express.Router();
 
 // Get comments for a worker
 router.get('/worker/:workerId', async (req, res) => {
   console.log('=== 📥 GET COMMENTS REQUEST ===');
-  
+
   try {
     const { workerId } = req.params;
 
     const [comments] = await pool.query(`
-      SELECT 
+      SELECT
         wc.*,
         c.name as user_name,
         c.email as user_email
@@ -42,7 +43,7 @@ router.get('/worker/:workerId', async (req, res) => {
 router.post('/', async (req, res) => {
   console.log('=== 📥 ADD COMMENT REQUEST ===');
   console.log('Body:', req.body);
-  
+
   try {
     const { worker_id, user_id, comment, rating } = req.body;
 
@@ -53,24 +54,26 @@ router.post('/', async (req, res) => {
       });
     }
 
-    const [result] = await pool.query(`
-      INSERT INTO worker_comments 
-        (worker_id, user_id, comment, rating)
-      VALUES (?, ?, ?, ?)
-    `, [worker_id, user_id, comment, rating]);
+    const commentId = uuidv4(); // 🔴 GENERATE UUID
 
-    console.log('✅ Comment added with ID:', result.insertId);
+    const [result] = await pool.query(`
+      INSERT INTO worker_comments
+        (id, worker_id, user_id, comment, rating)
+      VALUES (?, ?, ?, ?, ?)
+    `, [commentId, worker_id, user_id, comment, rating]);
+
+    console.log('✅ Comment added with ID:', commentId);
 
     // Get the newly created comment with user info
     const [newComment] = await pool.query(`
-      SELECT 
+      SELECT
         wc.*,
         c.name as user_name,
         c.email as user_email
       FROM worker_comments wc
       LEFT JOIN clients c ON wc.user_id = c.id
       WHERE wc.id = ?
-    `, [result.insertId]);
+    `, [commentId]);
 
     res.json({
       success: true,
@@ -80,7 +83,7 @@ router.post('/', async (req, res) => {
 
   } catch (error) {
     console.error('❌ Add comment error:', error);
-    
+
     // Handle duplicate comment error
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(400).json({
@@ -88,7 +91,7 @@ router.post('/', async (req, res) => {
         error: 'You have already commented on this worker'
       });
     }
-    
+
     res.status(500).json({
       success: false,
       error: error.message
@@ -97,3 +100,4 @@ router.post('/', async (req, res) => {
 });
 
 export default router;
+

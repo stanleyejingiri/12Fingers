@@ -1,6 +1,7 @@
 // server/routes/favorites.js
 import express from 'express';
 import { pool } from '../database.js';
+import { v4 as uuidv4 } from 'uuid';
 
 const router = express.Router();
 
@@ -8,7 +9,7 @@ const router = express.Router();
 router.post('/toggle', async (req, res) => {
   console.log('=== 📥 TOGGLE FAVORITE REQUEST ===');
   console.log('Body:', req.body);
-  
+
   try {
     const { user_id, worker_id } = req.body;
 
@@ -21,25 +22,27 @@ router.post('/toggle', async (req, res) => {
 
     // Check if already favorited
     const [existing] = await pool.query(`
-      SELECT id FROM user_favorites 
+      SELECT id FROM user_favorites
       WHERE user_id = ? AND worker_id = ?
     `, [user_id, worker_id]);
 
     let action;
-    
+
     if (existing.length > 0) {
       // Remove from favorites
       await pool.query(`
-        DELETE FROM user_favorites 
+        DELETE FROM user_favorites
         WHERE user_id = ? AND worker_id = ?
       `, [user_id, worker_id]);
       action = 'removed';
     } else {
+      const favoriteId = uuidv4(); // 🔴 GENERATE UUID
+      
       // Add to favorites
       await pool.query(`
-        INSERT INTO user_favorites (user_id, worker_id)
-        VALUES (?, ?)
-      `, [user_id, worker_id]);
+        INSERT INTO user_favorites (id, user_id, worker_id)
+        VALUES (?, ?, ?)
+      `, [favoriteId, user_id, worker_id]);
       action = 'added';
     }
 
@@ -63,7 +66,7 @@ router.post('/toggle', async (req, res) => {
 // Get user's favorites
 router.get('/user/:userId', async (req, res) => {
   console.log('=== 📥 GET USER FAVORITES REQUEST ===');
-  
+
   try {
     const { userId } = req.params;
 
@@ -94,7 +97,7 @@ router.get('/user/:userId', async (req, res) => {
 // Check if a worker is favorited by user
 router.get('/check', async (req, res) => {
   console.log('=== 📥 CHECK FAVORITE REQUEST ===');
-  
+
   try {
     const { user_id, worker_id } = req.query;
 
@@ -106,7 +109,7 @@ router.get('/check', async (req, res) => {
     }
 
     const [result] = await pool.query(`
-      SELECT id FROM user_favorites 
+      SELECT id FROM user_favorites
       WHERE user_id = ? AND worker_id = ?
     `, [user_id, worker_id]);
 
@@ -129,3 +132,4 @@ router.get('/check', async (req, res) => {
 });
 
 export default router;
+
